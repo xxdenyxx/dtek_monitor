@@ -22,7 +22,7 @@ def _parse_optional_int(value: str | None) -> int | None:
 def _parse_bool(value: str | None, default: bool = True) -> bool:
     if value is None or not value.strip():
         return default
-    return value.strip().lower() in {"1", "true", "yes", "on", "да"}
+    return value.strip().lower() in {"1", "true", "yes", "on", "так"}
 
 
 @dataclass(frozen=True)

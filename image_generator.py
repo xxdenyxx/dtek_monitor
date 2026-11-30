@@ -10,11 +10,11 @@ from config import KYIV_TZ
 from dtek_client import AddressOutage
 from yasno_client import DaySchedule, GroupSchedule
 
-# Midnight Minimalist palette
+# Мінімалістична темна палітра
 BG_COLOR = (15, 23, 42)          # #0F172A
 CARD_BG = (30, 41, 59)           # #1E293B
 CARD_BORDER = (51, 65, 85)       # #334155
-SURFACE_ALT = (23, 33, 50)       # slightly darker inset
+SURFACE_ALT = (23, 33, 50)       # трохи темніша підкладка
 TEXT_PRIMARY = (248, 250, 252)   # #F8FAFC
 TEXT_SECONDARY = (203, 213, 225) # #CBD5E1
 TEXT_MUTED = (148, 163, 184)     # #94A3B8
@@ -43,12 +43,12 @@ PADDING_X = 48
 CARD_RADIUS = 24
 BAR_HEIGHT = 36
 
-WEEKDAYS_RU = [
-    "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс",
+WEEKDAYS_UK = [
+    "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд",
 ]
-MONTHS_RU = [
-    "января", "февраля", "марта", "апреля", "мая", "июня",
-    "июля", "августа", "сентября", "октября", "ноября", "декабря",
+MONTHS_UK = [
+    "січня", "лютого", "березня", "квітня", "травня", "червня",
+    "липня", "серпня", "вересня", "жовтня", "листопада", "грудня",
 ]
 
 
@@ -169,19 +169,19 @@ def _fmt_time(minutes: int) -> str:
 def _fmt_dur(minutes: int) -> str:
     h, m = divmod(max(0, minutes), 60)
     if h and m:
-        return f"{h}ч {m}м"
+        return f"{h}г {m}хв"
     if h:
-        return f"{h}ч"
-    return f"{m}м"
+        return f"{h}г"
+    return f"{m}хв"
 
 
-def _fmt_date_ru(date_key: str) -> str:
+def _fmt_date_uk(date_key: str) -> str:
     try:
         d = date.fromisoformat(date_key)
     except ValueError:
         return date_key
-    wd = WEEKDAYS_RU[d.weekday()]
-    mon = MONTHS_RU[d.month - 1]
+    wd = WEEKDAYS_UK[d.weekday()]
+    mon = MONTHS_UK[d.month - 1]
     return f"{wd}, {d.day} {mon}"
 
 
@@ -215,10 +215,10 @@ def _measure_address_alert_height(
 ) -> int:
     if address_outage is None or not address_outage.is_outage:
         return 0
-    reason_text = address_outage.sub_type or "Зафиксировано аварийное или внеплановое отключение по вашему адресу."
+    reason_text = address_outage.sub_type or "Зафіксовано аварійне або позапланове відключення за вашою адресою."
     reason_lines = _wrap_text(draw, reason_text, FONTS.regular(17), inner_width)
     has_times = bool(address_outage.start_date or address_outage.end_date)
-    # top pad (22) + header (34) + gap (10) + address (24) + gap (10) + reason lines (24 each) + optional time pills (16 + 34) + bottom pad (22)
+    # верхній відступ (22) + заголовок (34) + інтервал (10) + адреса (24) + інтервал (10) + рядки причини (по 24) + опційні плашки часу + нижній відступ (22)
     h = 22 + 34 + 10 + 24 + 10 + len(reason_lines) * 24 + 22
     if has_times:
         h += 16 + 34
@@ -250,7 +250,7 @@ def _draw_address_alert_card(
         draw,
         x + pad + 22,
         cy,
-        "Отключение по вашему адресу",
+        "Відключення за вашою адресою",
         FONTS.bold(22),
         TEXT_PRIMARY,
     )
@@ -275,7 +275,7 @@ def _draw_address_alert_card(
     draw.text((x + pad, cur_y), address_outage.address_display, font=FONTS.semibold(18), fill=TEXT_PRIMARY)
     cur_y += 24 + 10
 
-    reason_text = address_outage.sub_type or "Зафиксировано аварийное или внеплановое отключение по вашему адресу."
+    reason_text = address_outage.sub_type or "Зафіксовано аварійне або позапланове відключення за вашою адресою."
     reason_font = FONTS.regular(17)
     for line in _wrap_text(draw, reason_text, reason_font, inner_w):
         draw.text((x + pad, cur_y), line, font=reason_font, fill=TEXT_SECONDARY)
@@ -290,7 +290,7 @@ def _draw_address_alert_card(
                 draw,
                 px,
                 cur_y,
-                f"Начало: {address_outage.start_date}",
+                f"Початок: {address_outage.start_date}",
                 pill_font,
                 SURFACE_ALT,
                 ROSE_BORDER,
@@ -304,7 +304,7 @@ def _draw_address_alert_card(
                 draw,
                 px,
                 cur_y,
-                f"Включение (ориент.): {address_outage.end_date}",
+                f"Увімкнення (орієнт.): {address_outage.end_date}",
                 pill_font,
                 SURFACE_ALT,
                 AMBER_BORDER,
@@ -322,31 +322,31 @@ def _compute_live_status(
     now_kyiv: datetime,
     address_outage: AddressOutage | None = None,
 ) -> tuple[str, tuple[int, int, int], tuple[int, int, int], tuple[int, int, int]]:
-    """Return (status_text, dot_color, bg_color, border_color)."""
+    """Повернути (текст_статусу, колір_крапки, колір_фону, колір_рамки)."""
     if address_outage is not None and address_outage.is_outage:
         if address_outage.end_date:
             return (
-                f"Авария по адресу  •  ориентировочное включение: {address_outage.end_date}",
+                f"Аварія за адресою  •  орієнтовне увімкнення: {address_outage.end_date}",
                 ROSE,
                 ROSE_BG,
                 ROSE_BORDER,
             )
         return (
-            "Зафиксировано аварийное отключение по вашему адресу (ДТЕК ДнЕМ)",
+            "Зафіксовано аварійне відключення за вашою адресою (ДТЕК ДнЕМ)",
             ROSE,
             ROSE_BG,
             ROSE_BORDER,
         )
     if today is None or not today.is_published:
         return (
-            "График на сегодня ещё не опубликован — ждём данных от YASNO",
+            "Графік на сьогодні ще не опублікований — очікуємо даних",
             AMBER,
             AMBER_BG,
             AMBER_BORDER,
         )
     if today.is_emergency:
         return (
-            "Сейчас действуют экстренные отключения — плановый график временно не применяется",
+            "Зараз діють екстрені відключення — плановий графік тимчасово не застосовується",
             ROSE,
             ROSE_BG,
             ROSE_BORDER,
@@ -360,31 +360,31 @@ def _compute_live_status(
             rem = end - now_min
             if end >= 1440:
                 return (
-                    f"Сейчас отключение  •  по графику до конца суток (00:00)",
+                    "Зараз відключення  •  за графіком до кінця доби (00:00)",
                     ROSE,
                     ROSE_BG,
                     ROSE_BORDER,
                 )
             return (
-                f"Сейчас отключение  •  включение в {_fmt_time(end)} (через {_fmt_dur(rem)})",
+                f"Зараз відключення  •  увімкнення о {_fmt_time(end)} (через {_fmt_dur(rem)})",
                 ROSE,
                 ROSE_BG,
                 ROSE_BORDER,
             )
 
-    # Power is currently ON; find next outage
+    # Світло зараз є; шукаємо найближче відключення
     for start, _ in intervals:
         if start > now_min:
             rem = start - now_min
             return (
-                f"Сейчас свет есть  •  до отключения {_fmt_dur(rem)} (в {_fmt_time(start)})",
+                f"Зараз світло є  •  до відключення {_fmt_dur(rem)} (о {_fmt_time(start)})",
                 EMERALD,
                 EMERALD_BG,
                 EMERALD_BORDER,
             )
 
     return (
-        "Сейчас свет есть  •  до конца дня отключений не запланировано",
+        "Зараз світло є  •  до кінця дня відключень не заплановано",
         EMERALD,
         EMERALD_BG,
         EMERALD_BORDER,
@@ -400,9 +400,9 @@ def _layout_chips(
     gap_y: int = 10,
     chip_height: int = 38,
 ) -> list[list[tuple[str, int]]]:
-    """Arrange outage interval chips into wrapped rows."""
+    """Розкласти плашки інтервалів відключень по рядках із переносом."""
     if not intervals:
-        label = "Отключений не запланировано"
+        label = "Відключень не заплановано"
         tw, _ = _text_size(draw, label, chip_font)
         return [[(label, tw + 32 + 16)]]
 
@@ -524,11 +524,11 @@ def _draw_day_card(
     date_key = day.date_key if day else fallback_date_key
     title_font = FONTS.bold(22)
     summary_font = FONTS.semibold(15)
-    title_text = f"{title_prefix}  •  {_fmt_date_ru(date_key)}"
+    title_text = f"{title_prefix}  •  {_fmt_date_uk(date_key)}"
 
     if day is None or not day.is_published:
         _draw_text_centered_y(draw, x + pad, y + card_h / 2, title_text, title_font, TEXT_SECONDARY)
-        pill_text = "График ещё не опубликован"
+        pill_text = "Графік ще не опублікований"
         pw, _ = _text_size(draw, pill_text, summary_font)
         _draw_pill(
             draw,
@@ -549,7 +549,7 @@ def _draw_day_card(
     _draw_text_centered_y(draw, x + pad, header_cy, title_text, title_font, TEXT_PRIMARY)
 
     if day.is_emergency:
-        emerg_label = "Экстренные отключения"
+        emerg_label = "Екстрені відключення"
         ew, _ = _text_size(draw, emerg_label, summary_font)
         emerg_pill_w = ew + 28 + 14
         _draw_pill(
@@ -577,7 +577,7 @@ def _draw_day_card(
             draw,
             x + pad + 16,
             banner_y + 23,
-            "Почасовые графики временно не действуют. Ожидайте стабилизации энергосистемы.",
+            "Погодинні графіки тимчасово не діють. Очікуйте на стабілізацію енергосистеми.",
             FONTS.regular(16),
             TEXT_SECONDARY,
         )
@@ -586,8 +586,8 @@ def _draw_day_card(
     outage_min = day.total_outage_minutes()
     light_min = day.total_light_minutes()
 
-    light_text = f"Со светом: {_fmt_dur(light_min)}"
-    outage_text = f"Без света: {_fmt_dur(outage_min)}"
+    light_text = f"Зі світлом: {_fmt_dur(light_min)}"
+    outage_text = f"Без світла: {_fmt_dur(outage_min)}"
     lw, _ = _text_size(draw, light_text, summary_font)
     ow, _ = _text_size(draw, outage_text, summary_font)
     light_pill_w = lw + 28 + 14
@@ -671,7 +671,7 @@ def render_schedule_image(
     now_dt: datetime | None = None,
     address_outage: AddressOutage | None = None,
 ) -> bytes:
-    """Render a minimalist, informative dark-mode PNG schedule card and return PNG bytes."""
+    """Згенерувати мінімалістичну темну PNG-картку графіка та повернути байти PNG."""
     now_kyiv = (now_dt or datetime.now(KYIV_TZ)).astimezone(KYIV_TZ)
     today_date_key = schedule.today.date_key if schedule.today else now_kyiv.strftime("%Y-%m-%d")
     tomorrow_fallback_key = (date.fromisoformat(today_date_key) + timedelta(days=1)).strftime("%Y-%m-%d")
@@ -679,7 +679,7 @@ def render_schedule_image(
     inner_width = WIDTH - PADDING_X * 2
     card_inner_w = inner_width - 56
 
-    # Dummy image for accurate text measurements before final allocation
+    # Тимчасове зображення для точного розрахунку розмірів тексту
     probe_img = Image.new("RGB", (WIDTH, 200), BG_COLOR)
     probe_draw = ImageDraw.Draw(probe_img)
     chip_font = FONTS.semibold(16)
@@ -692,7 +692,7 @@ def render_schedule_image(
     footer_h = 34
 
     total_height = (
-        36  # top margin
+        36  # верхній відступ
         + header_h
         + 18
         + status_strip_h
@@ -703,26 +703,26 @@ def render_schedule_image(
         + tomorrow_h
         + 22
         + footer_h
-        + 28  # bottom margin
+        + 28  # нижній відступ
     )
 
     img = Image.new("RGB", (WIDTH, total_height), BG_COLOR)
     draw = ImageDraw.Draw(img)
 
     y = 36
-    # Header
+    # Заголовок
     title_font = FONTS.bold(38)
     subtitle_font = FONTS.regular(19)
-    draw.text((PADDING_X, y), "График отключений", font=title_font, fill=TEXT_PRIMARY)
+    draw.text((PADDING_X, y), "Графік відключень", font=title_font, fill=TEXT_PRIMARY)
     if address_outage is not None:
         subtitle = f"{address_outage.address_display}  •  {schedule.dso_name}"
     else:
-        subtitle = f"Днепропетровская обл.  •  YASNO ({schedule.dso_name})"
+        subtitle = f"Дніпропетровська обл.  •  YASNO ({schedule.dso_name})"
     draw.text((PADDING_X, y + 50), subtitle, font=subtitle_font, fill=TEXT_MUTED)
 
-    # Right side pills in header
+    # Плашки праворуч у заголовку
     pill_font = FONTS.bold(19)
-    group_label = f"Группа {schedule.group}"
+    group_label = f"Група {schedule.group}"
     gw, _ = _text_size(draw, group_label, pill_font)
     group_pill_w = gw + 36
     group_x = WIDTH - PADDING_X - group_pill_w
@@ -743,7 +743,7 @@ def render_schedule_image(
         badge_font = FONTS.semibold(15)
         bw, _ = _text_size(draw, badge_text, badge_font)
         badge_w = bw + 28 + 14
-        is_alert = any(k in badge_text.lower() for k in ("экстрен", "авария"))
+        is_alert = any(k in badge_text.lower() for k in ("екстрен", "авар"))
         _draw_pill(
             draw,
             group_x - 12 - badge_w,
@@ -760,7 +760,7 @@ def render_schedule_image(
 
     y += header_h + 18
 
-    # Live status strip
+    # Рядок поточного статусу
     status_text, dot_col, bg_col, border_col = _compute_live_status(
         schedule.today,
         now_kyiv,
@@ -797,7 +797,7 @@ def render_schedule_image(
 
     y += 20
 
-    # Today card
+    # Картка «Сьогодні»
     now_minute = now_kyiv.hour * 60 + now_kyiv.minute
     y += _draw_day_card(
         img=img,
@@ -805,7 +805,7 @@ def render_schedule_image(
         x=PADDING_X,
         y=y,
         width=inner_width,
-        title_prefix="Сегодня",
+        title_prefix="Сьогодні",
         day=schedule.today,
         fallback_date_key=today_date_key,
         now_minute=now_minute,
@@ -813,7 +813,7 @@ def render_schedule_image(
 
     y += 18
 
-    # Tomorrow card
+    # Картка «Завтра»
     y += _draw_day_card(
         img=img,
         draw=draw,
@@ -828,23 +828,23 @@ def render_schedule_image(
 
     y += 22
 
-    # Footer: legend on left, check timestamp on right
+    # Нижній колонтитул: легенда ліворуч, час перевірки праворуч
     footer_font = FONTS.regular(15)
     cy = y + footer_h / 2
     lx = PADDING_X
 
-    for color, label in [(EMERALD, "Свет есть"), (ROSE, "Отключение")]:
+    for color, label in [(EMERALD, "Світло є"), (ROSE, "Відключення")]:
         draw.ellipse([lx, cy - 5, lx + 10, cy + 5], fill=color)
         lx += 16
         w = _draw_text_centered_y(draw, lx, cy, label, footer_font, TEXT_MUTED)
         lx += w + 24
 
-    # Needle legend item
+    # Позначка поточного часу
     draw.line([(lx + 2, cy - 8), (lx + 2, cy + 8)], fill=WHITE, width=3)
     lx += 10
-    _draw_text_centered_y(draw, lx, cy, f"Сейчас ({now_kyiv.strftime('%H:%M')})", footer_font, TEXT_MUTED)
+    _draw_text_centered_y(draw, lx, cy, f"Зараз ({now_kyiv.strftime('%H:%M')})", footer_font, TEXT_MUTED)
 
-    checked_str = f"Проверено: {now_kyiv.strftime('%d.%m.%Y в %H:%M')} (Киев)"
+    checked_str = f"Перевірено: {now_kyiv.strftime('%d.%m.%Y о %H:%M')} (Київ)"
     cw, _ = _text_size(draw, checked_str, footer_font)
     _draw_text_centered_y(draw, WIDTH - PADDING_X - cw, cy, checked_str, footer_font, TEXT_MUTED)
 

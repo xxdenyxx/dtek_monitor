@@ -28,17 +28,17 @@ UNPUBLISHED_STATUSES = {"WaitingForSchedule", "Unknown", ""}
 
 
 class YasnoApiError(RuntimeError):
-    """Raised when YASNO API returns unexpected data or cannot be resolved."""
+    """Виняток, коли API YASNO повертає неочікувані дані або їх не вдається розпізнати."""
 
 
 def normalize_slot_type(raw_type: str | None) -> str:
-    """Normalize YASNO slot type into 'definite', 'possible', or 'power_on'."""
+    """Нормалізувати тип слоту YASNO у 'definite', 'possible' або 'power_on'."""
     value = (raw_type or "").strip().lower()
     if value in {"definite", "definite_outage"}:
         return "definite"
     if value in {"possible", "possible_outage", "probable"}:
         return "possible"
-    # Handles NotPlanned, NotPlaned, PowerOn, etc.
+    # Обробляє NotPlanned, NotPlaned, PowerOn тощо
     return "power_on"
 
 
@@ -50,7 +50,7 @@ class TimeSlot:
 
 
 def merge_slots(slots: list[TimeSlot]) -> list[TimeSlot]:
-    """Sort and merge adjacent slots of the same type."""
+    """Відсортувати та об'єднати суміжні слоти однакового типу."""
     if not slots:
         return []
     ordered = sorted(
@@ -134,7 +134,7 @@ class GroupSchedule:
 
 
 def parse_date_key(date_str: str | None, fallback_dt: datetime | None = None) -> tuple[str, str]:
-    """Return (date_iso, YYYY-MM-DD) parsed in Kyiv timezone."""
+    """Повернути (date_iso, YYYY-MM-DD) у часовому поясі Києва."""
     if date_str:
         cleaned = date_str.strip()
         try:
@@ -183,14 +183,14 @@ def parse_planned_outages_payload(
     dso_name: str,
 ) -> GroupSchedule:
     if not isinstance(payload, dict):
-        raise YasnoApiError("Ответ YASNO planned-outages не является JSON-объектом.")
+        raise YasnoApiError("Відповідь YASNO planned-outages не є JSON-об'єктом.")
     if group not in payload:
         available = ", ".join(sorted(str(k) for k in payload.keys())[:20])
-        raise YasnoApiError(f"Группа '{group}' не найдена в ответе YASNO. Доступные: {available}")
+        raise YasnoApiError(f"Групу '{group}' не знайдено у відповіді YASNO. Доступні: {available}")
 
     group_data = payload[group]
     if not isinstance(group_data, dict):
-        raise YasnoApiError(f"Некорректные данные для группы '{group}'.")
+        raise YasnoApiError(f"Некоректні дані для групи '{group}'.")
 
     now_kyiv = datetime.now(KYIV_TZ)
     today = parse_day_schedule(group_data.get("today"), fallback_dt=now_kyiv)
@@ -207,7 +207,7 @@ def parse_planned_outages_payload(
 
 
 class YasnoClient:
-    """Async client for YASNO blackout-service public API."""
+    """Асинхронний клієнт до публічного API YASNO blackout-service."""
 
     def __init__(
         self,
@@ -241,7 +241,7 @@ class YasnoClient:
         resp.raise_for_status()
         regions = resp.json()
         if not isinstance(regions, list):
-            raise YasnoApiError("Неожиданный формат списка регионов YASNO.")
+            raise YasnoApiError("Неочікуваний формат списку регіонів YASNO.")
 
         matched_region: dict[str, Any] | None = None
         if self._region_id is not None:
@@ -265,7 +265,7 @@ class YasnoClient:
                 if isinstance(r, dict)
             )
             raise YasnoApiError(
-                f"Регион '{self.region_name}' не найден в YASNO. Доступные: {available}"
+                f"Регіон '{self.region_name}' не знайдено в YASNO. Доступні: {available}"
             )
 
         self._region_id = int(matched_region["id"])
@@ -275,7 +275,7 @@ class YasnoClient:
 
         dsos = matched_region.get("dsos") or []
         if not isinstance(dsos, list) or not dsos:
-            raise YasnoApiError(f"Для региона '{self._resolved_region_name}' не найдены ОСР (DSO).")
+            raise YasnoApiError(f"Для регіону '{self._resolved_region_name}' не знайдено ОСР (DSO).")
 
         matched_dso: dict[str, Any] | None = None
         if self._dso_id is not None:
@@ -297,7 +297,7 @@ class YasnoClient:
                 matched_dso = dsos[0]
 
         if matched_dso is None:
-            raise YasnoApiError(f"ОСР '{self.dso_name}' не найден для региона '{self._resolved_region_name}'.")
+            raise YasnoApiError(f"ОСР '{self.dso_name}' не знайдено для регіону '{self._resolved_region_name}'.")
 
         self._dso_id = int(matched_dso["id"])
         self._resolved_dso_name = str(

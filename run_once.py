@@ -25,18 +25,18 @@ logger = logging.getLogger("yasno_run_once")
 
 
 def _is_truthy(value: str | None) -> bool:
-    return (value or "").strip().lower() in {"1", "true", "yes", "on", "да"}
+    return (value or "").strip().lower() in {"1", "true", "yes", "on", "так"}
 
 
 async def run_once() -> int:
     config = Config.from_env()
     if not config.bot_token:
-        logger.error("Не задан TELEGRAM_BOT_TOKEN.")
+        logger.error("Не задано TELEGRAM_BOT_TOKEN.")
         return 1
 
     state = StateManager(config.state_file, default_chat_id=config.chat_id)
     if not state.chat_ids:
-        logger.error("Не задан TELEGRAM_CHAT_ID (обязателен для запуска через GitHub Actions / cron).")
+        logger.error("Не задано TELEGRAM_CHAT_ID (обов'язковий для запуску через GitHub Actions / cron).")
         return 1
 
     yasno = YasnoClient(
@@ -63,12 +63,12 @@ async def run_once() -> int:
     force_send = _is_truthy(os.getenv("FORCE_SEND"))
 
     if not change.should_notify and not force_send:
-        logger.info("Изменений нет (группа %s). Сообщение не отправляется.", schedule.group)
+        logger.info("Змін немає (група %s). Повідомлення не надсилається.", schedule.group)
         return 0
 
-    title = change.reason_title or f"⚡ Актуальный график • Группа {schedule.group}"
+    title = change.reason_title or f"⚡ Актуальний графік • Група {schedule.group}"
     badge = change.badge_text or (
-        "Авария по адресу" if (address_outage and address_outage.is_outage) else "Актуальный график"
+        "Аварія за адресою" if (address_outage and address_outage.is_outage) else "Актуальний графік"
     )
     png_bytes = render_schedule_image(
         schedule,
@@ -95,9 +95,9 @@ async def run_once() -> int:
                     parse_mode=ParseMode.HTML,
                 )
                 delivered_any = True
-                logger.info("График отправлен в чат %s (%s)", chat_id, title)
+                logger.info("Графік надіслано в чат %s (%s)", chat_id, title)
             except Exception:
-                logger.exception("Не удалось отправить график в чат %s", chat_id)
+                logger.exception("Не вдалося надіслати графік у чат %s", chat_id)
 
     if delivered_any:
         state.commit_schedule(schedule, address_outage=address_outage)

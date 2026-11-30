@@ -22,23 +22,23 @@ def format_minutes(minutes: int) -> str:
 def format_duration(minutes: int) -> str:
     h, m = divmod(max(0, minutes), 60)
     if h and m:
-        return f"{h}ч {m}м"
+        return f"{h}г {m}хв"
     if h:
-        return f"{h}ч"
-    return f"{m}м"
+        return f"{h}г"
+    return f"{m}хв"
 
 
 def summarize_day_for_caption(label: str, day: DaySchedule | None) -> str:
     if day is None or not day.is_published:
-        return f"• <b>{label}:</b> график ещё не опубликован"
+        return f"• <b>{label}:</b> графік ще не опублікований"
     if day.is_emergency:
-        return f"• <b>{label} ({day.date_key}):</b> ⚠️ экстренные отключения"
+        return f"• <b>{label} ({day.date_key}):</b> ⚠️ екстрені відключення"
     intervals = day.outage_intervals()
     if not intervals:
-        return f"• <b>{label} ({day.date_key}):</b> отключений не запланировано"
+        return f"• <b>{label} ({day.date_key}):</b> відключень не заплановано"
     parts = [f"{format_minutes(s)}–{format_minutes(e)}" for s, e in intervals]
     total = format_duration(day.total_outage_minutes())
-    return f"• <b>{label} ({day.date_key}):</b> {', '.join(parts)} (всего {total})"
+    return f"• <b>{label} ({day.date_key}):</b> {', '.join(parts)} (усього {total})"
 
 
 def summarize_address_outage_for_caption(address_outage: AddressOutage | None) -> str | None:
@@ -46,13 +46,13 @@ def summarize_address_outage_for_caption(address_outage: AddressOutage | None) -
         return None
     addr = html.escape(address_outage.address_display)
     if not address_outage.is_outage:
-        return f"• <b>Адрес ({addr}):</b> аварийных отключений нет"
-    reason = html.escape(address_outage.sub_type or "Зафиксировано отключение по адресу")
-    parts = [f"🚨 <b>Авария по адресу ({addr}):</b> {reason}"]
+        return f"• <b>Адреса ({addr}):</b> аварійних відключень немає"
+    reason = html.escape(address_outage.sub_type or "Зафіксовано відключення за адресою")
+    parts = [f"🚨 <b>Аварія за адресою ({addr}):</b> {reason}"]
     if address_outage.start_date:
-        parts.append(f"  Начало: {html.escape(address_outage.start_date)}")
+        parts.append(f"  Початок: {html.escape(address_outage.start_date)}")
     if address_outage.end_date:
-        parts.append(f"  Ориентировочное включение: <b>{html.escape(address_outage.end_date)}</b>")
+        parts.append(f"  Орієнтовне увімкнення: <b>{html.escape(address_outage.end_date)}</b>")
     return "\n".join(parts)
 
 
@@ -122,7 +122,7 @@ class StateManager:
                     pass
 
     def register_chat(self, chat_id: int) -> bool:
-        """Add chat_id if missing. Returns True if newly added."""
+        """Додати chat_id, якщо його ще немає. Повертає True, якщо чат новий."""
         if chat_id in self.chat_ids:
             return False
         self.chat_ids.append(chat_id)
@@ -142,7 +142,7 @@ class StateManager:
         address_outage: AddressOutage | None = None,
     ) -> ChangeResult:
         caption_lines = [
-            summarize_day_for_caption("Сегодня", schedule.today),
+            summarize_day_for_caption("Сьогодні", schedule.today),
             summarize_day_for_caption("Завтра", schedule.tomorrow),
         ]
         addr_line = summarize_address_outage_for_caption(address_outage)
@@ -150,10 +150,10 @@ class StateManager:
             caption_lines.append(addr_line)
 
         if not self.initial_sent:
-            badge = "Авария по адресу" if (address_outage and address_outage.is_outage) else "Актуальный график"
+            badge = "Аварія за адресою" if (address_outage and address_outage.is_outage) else "Актуальний графік"
             return ChangeResult(
                 should_notify=True,
-                reason_title=f"⚡ График отключений • Группа {schedule.group}",
+                reason_title=f"⚡ Графік відключень • Група {schedule.group}",
                 caption_lines=caption_lines,
                 badge_text=badge,
             )
@@ -161,22 +161,22 @@ class StateManager:
         events: list[str] = []
         badge: str | None = None
 
-        # 1. Check DTEK address-level local emergency / repair outage
+        # 1. Перевірка локальної аварії або ремонтних робіт за адресою (ДТЕК)
         if address_outage is not None:
             curr_addr = address_outage.fingerprint()
             prev_addr = self.address_outage
             prev_active = bool(prev_addr.get("is_outage")) if isinstance(prev_addr, dict) else False
             if address_outage.is_outage and not prev_active:
-                events.append("🚨 Зафиксирована авария по вашему адресу")
-                badge = "Авария по адресу"
+                events.append("🚨 Зафіксовано аварію за вашою адресою")
+                badge = "Аварія за адресою"
             elif address_outage.is_outage and prev_active and prev_addr != curr_addr:
-                events.append("🔄 Обновилась информация об аварии по адресу")
-                badge = "Авария по адресу"
+                events.append("🔄 Оновилася інформація про аварію за адресою")
+                badge = "Аварія за адресою"
             elif not address_outage.is_outage and prev_active:
-                events.append("✅ Авария по вашему адресу завершена")
-                badge = "Авария завершена"
+                events.append("✅ Аварію за вашою адресою завершено")
+                badge = "Аварію завершено"
 
-        # 2. Check today's YASNO group schedule
+        # 2. Перевірка графіка на сьогодні
         today = schedule.today
         if today is not None:
             prev_today = self.days.get(today.date_key)
@@ -184,40 +184,40 @@ class StateManager:
             if prev_today is None:
                 if today.is_published:
                     if today.is_emergency:
-                        events.append("⚠️ Введены экстренные отключения на сегодня")
+                        events.append("⚠️ Запроваджено екстрені відключення на сьогодні")
                         if badge is None:
-                            badge = "Экстренные отключения"
+                            badge = "Екстрені відключення"
                     else:
-                        events.append("🔄 Появился график на сегодня")
+                        events.append("🔄 З'явився графік на сьогодні")
                         if badge is None:
-                            badge = "Обновлено"
+                            badge = "Оновлено"
             elif prev_today != curr_snap:
                 if today.is_emergency and prev_today.get("fingerprint", {}).get("status") != "EmergencyShutdowns":
-                    events.append("⚠️ Введены экстренные отключения на сегодня")
+                    events.append("⚠️ Запроваджено екстрені відключення на сьогодні")
                     if badge is None:
-                        badge = "Экстренные отключения"
+                        badge = "Екстрені відключення"
                 elif not prev_today.get("published") and today.is_published:
-                    events.append("🔄 Появился график на сегодня")
+                    events.append("🔄 З'явився графік на сьогодні")
                     if badge is None:
-                        badge = "Обновлено"
+                        badge = "Оновлено"
                 else:
-                    events.append("🔄 График на сегодня обновился")
+                    events.append("🔄 Графік на сьогодні оновився")
                     if badge is None:
-                        badge = "Обновлено"
+                        badge = "Оновлено"
 
-        # 3. Check tomorrow's YASNO group schedule
+        # 3. Перевірка графіка на завтра
         tomorrow = schedule.tomorrow
         if tomorrow is not None and tomorrow.is_published:
             prev_tomorrow = self.days.get(tomorrow.date_key)
             curr_tomorrow_snap = self._day_snapshot(tomorrow)
             if prev_tomorrow is None or not prev_tomorrow.get("published"):
-                events.append("📅 Появился график на завтра")
+                events.append("📅 З'явився графік на завтра")
                 if badge is None:
-                    badge = "График на завтра"
+                    badge = "Графік на завтра"
             elif prev_tomorrow != curr_tomorrow_snap:
-                events.append("🔄 График на завтра изменился")
+                events.append("🔄 Графік на завтра змінився")
                 if badge is None:
-                    badge = "Завтра изменено"
+                    badge = "Завтра змінено"
 
         if not events:
             return ChangeResult(

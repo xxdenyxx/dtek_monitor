@@ -29,7 +29,7 @@ FACT_RE_SEMI = re.compile(r"DisconSchedule\.fact\s*=\s*(\{.*?\})\s*;", re.S)
 
 
 class DtekApiError(RuntimeError):
-    """Raised when DTEK Dnipro request fails or returns unexpected data."""
+    """Виняток, коли запит до ДТЕК ДнЕМ не вдався або повернув неочікувані дані."""
 
 
 @dataclass(frozen=True)
@@ -59,7 +59,7 @@ class AddressOutage:
 
 
 def _dtek_hours_to_slots(hours_map: dict[str, Any]) -> list[TimeSlot]:
-    """Convert DTEK hour map ('1'..'24' -> 'yes'|'no'|'first'|'second'|...) to TimeSlot list."""
+    """Перетворити мапу годин ДТЕК ('1'..'24' -> 'yes'|'no'|'first'|'second'|...) у список TimeSlot."""
     slots: list[TimeSlot] = []
     for hour in range(1, 25):
         state = str(hours_map.get(str(hour), "yes")).strip().lower()
@@ -93,13 +93,13 @@ def parse_dtek_fact_schedule(
     region_name: str = "Дніпро",
     dso_name: str = "ДТЕК ДнЕМ",
 ) -> GroupSchedule:
-    """Parse DTEK DisconSchedule.fact JSON into GroupSchedule."""
+    """Розібрати JSON DisconSchedule.fact від ДТЕК у GroupSchedule."""
     if not isinstance(fact, dict):
-        raise DtekApiError("DisconSchedule.fact не является JSON-объектом.")
+        raise DtekApiError("DisconSchedule.fact не є JSON-об'єктом.")
 
     data = fact.get("data")
     if not isinstance(data, dict) or not data:
-        raise DtekApiError("В DisconSchedule.fact отсутствуют данные расписания.")
+        raise DtekApiError("У DisconSchedule.fact відсутні дані розкладу.")
 
     gpv_key = group if group.startswith("GPV") else f"GPV{group}"
     today_ts = fact.get("today")
@@ -167,11 +167,11 @@ def parse_dtek_house_response(
     house: str,
 ) -> AddressOutage:
     if not isinstance(payload, dict) or not payload.get("result"):
-        raise DtekApiError(f"ДТЕК вернул неуспешный ответ для адреса {city}, {street}, {house}.")
+        raise DtekApiError(f"ДТЕК повернув неуспішну відповідь для адреси {city}, {street}, {house}.")
 
     data = payload.get("data")
     if not isinstance(data, dict):
-        raise DtekApiError("В ответе ДТЕК отсутствует словарь домов 'data'.")
+        raise DtekApiError("У відповіді ДТЕК відсутній словник будинків 'data'.")
 
     house_key = house.strip()
     house_info = data.get(house_key)
@@ -185,7 +185,7 @@ def parse_dtek_house_response(
     if not isinstance(house_info, dict):
         sample = ", ".join(list(data.keys())[:10])
         raise DtekApiError(
-            f"Дом '{house}' не найден по адресу {city}, {street}. Примеры домов: {sample}"
+            f"Будинок '{house}' не знайдено за адресою {city}, {street}. Приклади будинків: {sample}"
         )
 
     outage_type = str(house_info.get("type") or "").strip()
@@ -212,15 +212,15 @@ def parse_dtek_house_response(
 def _extract_fact_json(html_text: str) -> dict[str, Any]:
     match = FACT_RE_SCRIPT.search(html_text) or FACT_RE_SEMI.search(html_text)
     if not match:
-        raise DtekApiError("Не удалось найти DisconSchedule.fact на странице ДТЕК.")
+        raise DtekApiError("Не вдалося знайти DisconSchedule.fact на сторінці ДТЕК.")
     try:
         return json.loads(match.group(1))
     except json.JSONDecodeError as exc:
-        raise DtekApiError(f"Ошибка разбора DisconSchedule.fact: {exc}") from exc
+        raise DtekApiError(f"Помилка розбору DisconSchedule.fact: {exc}") from exc
 
 
 class DtekAddressClient:
-    """Async client for DTEK Dnipro (dtek-dnem.com.ua): schedule + address-level outages."""
+    """Асинхронний клієнт ДТЕК ДнЕМ (dtek-dnem.com.ua): графік + аварії за адресою."""
 
     def __init__(
         self,
@@ -239,7 +239,7 @@ class DtekAddressClient:
         self._timeout = timeout
 
     async def fetch_schedule_and_address(self) -> tuple[GroupSchedule, AddressOutage | None]:
-        """Fetch group schedule (today/tomorrow) and, if address is configured, exact address outage."""
+        """Отримати графік групи (сьогодні/завтра) і, якщо задано адресу, статус аварій за адресою."""
         async with httpx.AsyncClient(
             headers=DEFAULT_HEADERS,
             timeout=self._timeout,
@@ -262,7 +262,7 @@ class DtekAddressClient:
 
             match = CSRF_RE.search(html_text)
             if not match:
-                raise DtekApiError("Не удалось получить CSRF-токен со страницы ДТЕК.")
+                raise DtekApiError("Не вдалося отримати CSRF-токен зі сторінки ДТЕК.")
             csrf_token = match.group(1)
 
             ajax_resp = await client.post(
