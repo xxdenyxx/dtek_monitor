@@ -1,0 +1,73 @@
+name: Check Power Outage Schedule
+
+on:
+  schedule:
+    # Проверка каждые 15 минут.
+    # Для публичного репозитория минуты GitHub Actions не ограничены.
+    # Для приватного репозитория (лимит 2000 мин/мес) поменяйте на '*/30 * * * *'.
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      force_send:
+        description: 'Отправить картинку принудительно, даже если изменений нет'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+concurrency:
+  group: power-outage-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Ensure Cyrillic font (DejaVu Sans)
+        run: |
+          if [ ! -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ]; then
+            sudo apt-get update && sudo apt-get install -y fonts-dejavu-core
+          fi
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore state.json from cache
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: yasno-state-${{ github.run_id }}
+          restore-keys: |
+            yasno-state-
+
+      - name: Run schedule check
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          YASNO_GROUP: ${{ vars.YASNO_GROUP || '12.1' }}
+          DTEK_ENABLED: ${{ vars.DTEK_ENABLED || 'true' }}
+          DTEK_CITY: ${{ secrets.DTEK_CITY }}
+          DTEK_STREET: ${{ secrets.DTEK_STREET }}
+          DTEK_HOUSE: ${{ secrets.DTEK_HOUSE }}
+          FORCE_SEND: ${{ inputs.force_send || 'false' }}
+        run: python run_once.py
+
+      - name: Save updated state.json to cache
+        if: success() && hashFiles('state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: yasno-state-${{ github.run_id }}
