@@ -1,11 +1,6 @@
 name: Check Power Outage Schedule
 
 on:
-  schedule:
-    # Перевірка кожні 15 хвилин.
-    # Для публічного репозиторію хвилини GitHub Actions не обмежені.
-    # Для приватного репозиторію (ліміт 2000 хв/міс) змініть на '*/30 * * * *'.
-    - cron: '*/15 * * * *'
   workflow_dispatch:
     inputs:
       force_send:
