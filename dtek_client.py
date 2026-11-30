@@ -49,13 +49,29 @@ class AddressOutage:
         return f"{self.city}, {self.street}, {self.house}"
 
     def fingerprint(self) -> dict[str, Any]:
+        if not self.is_outage:
+            return {"is_outage": False}
         return {
-            "is_outage": self.is_outage,
+            "is_outage": True,
             "outage_type": self.outage_type,
             "sub_type": self.sub_type,
             "start_date": self.start_date,
             "end_date": self.end_date,
         }
+
+
+def _is_scheduled_stabilization(sub_type: str) -> bool:
+    """Повернути True, якщо це звичайне стабілізаційне відключення за графіком (не аварія)."""
+    lowered = sub_type.strip().lower()
+    if not lowered:
+        return False
+    if any(word in lowered for word in ("аварі", "екстрен", "без застосування", "ремонт")):
+        return False
+    return (
+        "стабілізаційн" in lowered
+        or "згідно графіку" in lowered
+        or "згідно з графіком" in lowered
+    )
 
 
 def _dtek_hours_to_slots(hours_map: dict[str, Any]) -> list[TimeSlot]:
@@ -194,7 +210,7 @@ def parse_dtek_house_response(
     end_date = str(house_info.get("end_date") or "").strip()
     updated_at = str(payload.get("updateTimestamp") or "").strip() or None
 
-    is_outage = bool(sub_type or outage_type)
+    is_outage = bool(sub_type or outage_type) and not _is_scheduled_stabilization(sub_type)
 
     return AddressOutage(
         city=city,
