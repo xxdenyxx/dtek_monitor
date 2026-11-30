@@ -176,38 +176,23 @@ class StateManager:
                 events.append("✅ Аварію за вашою адресою завершено")
                 badge = "Аварію завершено"
 
-        # 2. Перевірка графіка на сьогодні
+        # 2. Перевірка графіка на сьогодні (ігноруємо екстрені відключення, щоб уникнути хибних спрацювань)
         today = schedule.today
-        if today is not None:
+        if today is not None and today.is_published and not today.is_emergency:
             prev_today = self.days.get(today.date_key)
             curr_snap = self._day_snapshot(today)
-            if prev_today is None:
-                if today.is_published:
-                    if today.is_emergency:
-                        events.append("⚠️ Запроваджено екстрені відключення на сьогодні")
-                        if badge is None:
-                            badge = "Екстрені відключення"
-                    else:
-                        events.append("🔄 З'явився графік на сьогодні")
-                        if badge is None:
-                            badge = "Оновлено"
+            if prev_today is None or not prev_today.get("published"):
+                events.append("🔄 З'явився графік на сьогодні")
+                if badge is None:
+                    badge = "Оновлено"
             elif prev_today != curr_snap:
-                if today.is_emergency and prev_today.get("fingerprint", {}).get("status") != "EmergencyShutdowns":
-                    events.append("⚠️ Запроваджено екстрені відключення на сьогодні")
-                    if badge is None:
-                        badge = "Екстрені відключення"
-                elif not prev_today.get("published") and today.is_published:
-                    events.append("🔄 З'явився графік на сьогодні")
-                    if badge is None:
-                        badge = "Оновлено"
-                else:
-                    events.append("🔄 Графік на сьогодні оновився")
-                    if badge is None:
-                        badge = "Оновлено"
+                events.append("🔄 Графік на сьогодні оновився")
+                if badge is None:
+                    badge = "Оновлено"
 
-        # 3. Перевірка графіка на завтра
+        # 3. Перевірка графіка на завтра (ігноруємо екстрені відключення)
         tomorrow = schedule.tomorrow
-        if tomorrow is not None and tomorrow.is_published:
+        if tomorrow is not None and tomorrow.is_published and not tomorrow.is_emergency:
             prev_tomorrow = self.days.get(tomorrow.date_key)
             curr_tomorrow_snap = self._day_snapshot(tomorrow)
             if prev_tomorrow is None or not prev_tomorrow.get("published"):
@@ -240,10 +225,14 @@ class StateManager:
         address_outage: AddressOutage | None = None,
     ) -> None:
         self.initial_sent = True
-        if schedule.today is not None:
-            self.days[schedule.today.date_key] = self._day_snapshot(schedule.today)
-        if schedule.tomorrow is not None:
-            self.days[schedule.tomorrow.date_key] = self._day_snapshot(schedule.tomorrow)
+        for day in (schedule.today, schedule.tomorrow):
+            if day is None or day.is_emergency:
+                continue
+            prev = self.days.get(day.date_key)
+            # Не перезаписуємо вже збережений опублікований графік неопублікованим
+            if not day.is_published and isinstance(prev, dict) and prev.get("published"):
+                continue
+            self.days[day.date_key] = self._day_snapshot(day)
         if address_outage is not None:
             self.address_outage = address_outage.fingerprint()
 
