@@ -60,18 +60,14 @@ class AddressOutage:
         }
 
 
-def _is_scheduled_stabilization(sub_type: str) -> bool:
-    """Повернути True, якщо це звичайне стабілізаційне відключення за графіком (не аварія)."""
+def _is_local_accident(sub_type: str) -> bool:
+    """Повернути True лише для локальних аварійних відключень (без екстрених і стабілізаційних)."""
     lowered = sub_type.strip().lower()
     if not lowered:
         return False
-    if any(word in lowered for word in ("аварі", "екстрен", "без застосування", "ремонт")):
+    if "екстрен" in lowered or "стабілізаційн" in lowered:
         return False
-    return (
-        "стабілізаційн" in lowered
-        or "згідно графіку" in lowered
-        or "згідно з графіком" in lowered
-    )
+    return "аварі" in lowered
 
 
 def _dtek_hours_to_slots(hours_map: dict[str, Any]) -> list[TimeSlot]:
@@ -210,7 +206,7 @@ def parse_dtek_house_response(
     end_date = str(house_info.get("end_date") or "").strip()
     updated_at = str(payload.get("updateTimestamp") or "").strip() or None
 
-    is_outage = bool(sub_type or outage_type) and not _is_scheduled_stabilization(sub_type)
+    is_outage = _is_local_accident(sub_type)
 
     return AddressOutage(
         city=city,
