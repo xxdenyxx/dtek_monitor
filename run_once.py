@@ -34,7 +34,7 @@ async def run_once() -> int:
         logger.error("Не задано TELEGRAM_BOT_TOKEN.")
         return 1
 
-    state = StateManager(config.state_file, default_chat_id=config.chat_id)
+    state = StateManager(config.state_file, default_chat_ids=config.chat_ids)
     if not state.chat_ids:
         logger.error("Не задано TELEGRAM_CHAT_ID (обов'язковий для запуску через GitHub Actions / cron).")
         return 1

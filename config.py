@@ -19,6 +19,20 @@ def _parse_optional_int(value: str | None) -> int | None:
     return int(stripped)
 
 
+def _parse_chat_ids(value: str | None) -> tuple[int, ...]:
+    if not value:
+        return ()
+    result: list[int] = []
+    for part in value.replace(";", ",").split(","):
+        cleaned = part.strip()
+        if not cleaned:
+            continue
+        cid = int(cleaned)
+        if cid not in result:
+            result.append(cid)
+    return tuple(result)
+
+
 def _parse_bool(value: str | None, default: bool = True) -> bool:
     if value is None or not value.strip():
         return default
@@ -28,7 +42,7 @@ def _parse_bool(value: str | None, default: bool = True) -> bool:
 @dataclass(frozen=True)
 class Config:
     bot_token: str
-    chat_id: int | None
+    chat_ids: tuple[int, ...]
     region_name: str
     dso_name: str
     region_id: int | None
@@ -41,12 +55,16 @@ class Config:
     dtek_house: str = ""
     state_file: Path = Path("state.json")
 
+    @property
+    def chat_id(self) -> int | None:
+        return self.chat_ids[0] if self.chat_ids else None
+
     @classmethod
     def from_env(cls, env_path: Path | None = None) -> Config:
         load_dotenv(dotenv_path=env_path)
 
         bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-        chat_id = _parse_optional_int(os.getenv("TELEGRAM_CHAT_ID"))
+        chat_ids = _parse_chat_ids(os.getenv("TELEGRAM_CHAT_ID"))
         region_name = os.getenv("YASNO_REGION", "Дніпро").strip() or "Дніпро"
         dso_name = os.getenv("YASNO_DSO", "ДнЕМ").strip() or "ДнЕМ"
         region_id = _parse_optional_int(os.getenv("YASNO_REGION_ID"))
@@ -65,7 +83,7 @@ class Config:
 
         return cls(
             bot_token=bot_token,
-            chat_id=chat_id,
+            chat_ids=chat_ids,
             region_name=region_name,
             dso_name=dso_name,
             region_id=region_id,

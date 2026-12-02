@@ -358,7 +358,7 @@ def main() -> None:
         )
         sys.exit(1)
 
-    state = StateManager(config.state_file, default_chat_id=config.chat_id)
+    state = StateManager(config.state_file, default_chat_ids=config.chat_ids)
     yasno = YasnoClient(
         region_name=config.region_name,
         dso_name=config.dso_name,

@@ -4,6 +4,7 @@ import html
 import json
 import os
 import tempfile
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -65,15 +66,31 @@ class ChangeResult:
 
 
 class StateManager:
-    def __init__(self, path: Path, default_chat_id: int | None = None) -> None:
+    def __init__(
+        self,
+        path: Path,
+        default_chat_id: int | None = None,
+        default_chat_ids: Iterable[int] | None = None,
+    ) -> None:
         self.path = path
         self.chat_ids: list[int] = []
         self.initial_sent: bool = False
         self.days: dict[str, dict[str, Any]] = {}
         self.address_outage: dict[str, Any] | None = None
         self._load()
-        if default_chat_id is not None and default_chat_id not in self.chat_ids:
-            self.chat_ids.append(default_chat_id)
+
+        to_add: list[int] = []
+        if default_chat_id is not None:
+            to_add.append(default_chat_id)
+        if default_chat_ids is not None:
+            to_add.extend(default_chat_ids)
+
+        changed = False
+        for cid in to_add:
+            if cid not in self.chat_ids:
+                self.chat_ids.append(cid)
+                changed = True
+        if changed:
             self._save()
 
     def _load(self) -> None:
